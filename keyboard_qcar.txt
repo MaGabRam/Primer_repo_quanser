@@ -1,0 +1,51 @@
+PRIMERO EN TERMINAL
+cat > /tmp/teleop_qcar2.py <<'PY'
+#!/usr/bin/env python3
+import sys, termios, tty
+import rclpy
+from qcar2_interfaces.msg import MotorCommands
+
+rclpy.init()
+node = rclpy.create_node("teleop_qcar2")
+pub = node.create_publisher(MotorCommands, "/qcar2_motor_speed_cmd", 10)
+
+speed = 0.0
+steer = 0.0
+
+fd = sys.stdin.fileno()
+settings = termios.tcgetattr(fd)
+
+print("W/S speed | A/D steer | X stop | Q quit")
+
+try:
+    while True:
+        tty.setraw(fd)
+        k = sys.stdin.read(1)
+        termios.tcsetattr(fd, termios.TCSADRAIN, settings)
+
+        if k == 'w': speed += 0.05
+        elif k == 's': speed -= 0.05
+        elif k == 'a': steer += 0.05
+        elif k == 'd': steer -= 0.05
+        elif k == 'x': speed = 0.0; steer = 0.0
+        elif k == 'q': break
+        else: continue
+
+        speed = max(min(speed, 0.3), -0.3)
+        steer = max(min(steer, 0.5), -0.5)
+
+        msg = MotorCommands()
+        msg.motor_names = ["steering_angle", "motor_throttle"]
+        msg.values = [steer, speed]
+        pub.publish(msg)
+        print(f"-> steer={steer:.2f} speed={speed:.2f}")
+
+finally:
+    termios.tcsetattr(fd, termios.TCSADRAIN, settings)
+    rclpy.shutdown()
+PY
+chmod +x /tmp/teleop_qcar2.py
+-------------------
+PARA CORRER
+/tmp/teleop_qcar2.py < /dev/tty > /dev/tty
+

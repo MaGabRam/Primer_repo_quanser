@@ -1,0 +1,52 @@
+"1er paso inicio el docker con el qlabs"
+
+eduardex@eduardex:~/quanser_qlabs_docker$ ./run_quanser.sh 
+
+eduardex@eduardex:~$ docker exec -it quanser_instance bash
+
+eduardex@eduardex:~$ xhost +SI:localuser:root
+xhost +SI:localuser:eduardex
+//ACTIVAR NVIDIA
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+////////////////////////SIN NVIDIA
+root@eduardex:/# su - ubuntu -c "DISPLAY=$DISPLAY XAUTHORITY=/tmp/.Xauthority SDL_HINT_VIDEO_X11_XSHM=0 QT_X11_NO_MITSHM=1 SDL_VIDEO_X11_NODIRECT=1 /usr/lib/x86_64-linux-gnu/quanser/qlabs/QLabs.sh"
+////////////////////////CON NVIDIA
+su - ubuntu -c "
+export DISPLAY=$DISPLAY
+export XAUTHORITY=/tmp/.Xauthority
+export SDL_HINT_VIDEO_X11_XSHM=0
+export QT_X11_NO_MITSHM=1
+export SDL_VIDEO_X11_NODIRECT=1
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export __VK_LAYER_NV_optimus=NVIDIA_only
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
+/usr/lib/x86_64-linux-gnu/quanser/qlabs/QLabs.sh
+"
+
+--------------------------------------------------
+"2DO INICIANDO EL VIRTUAL QCAR CONECTAR CON QLABS"
+
+eduardex@eduardex:~$ docker run --rm -it --network host --name virtual-qcar2 quanser/virtual-qcar2 bash
+
+cd /home/qcar2_scripts/python
+python3 Base_Scenarios_Python/Setup_Competition_Map.py
+
+--------------------------------------------------
+"3ER PASO INICIAR EL ISAAC "
+
+eduardex@eduardex:~/Documents/ACC_Development/isaac_ros_common$ ./scripts/run_dev.sh /home/$USER/Documents/ACC_Development/Development
+--------------------------------------------------
+"4TO LANZAR NODOS"
+
+admin@eduardex:/workspaces/isaac_ros-dev/ros2$ export QCAR2_HIL_IP=192.168.100.50
+
+admin@eduardex:/workspaces/isaac_ros-dev/ros2$ ros2 launch qcar2_nodes qcar2_virtual_launch.py
+--------------------------------------------------
+"LANZAR OTRA TERMINAL"
+
+eduardex@eduardex:~/Documents/ACC_Development/isaac_ros_common$ export ISAAC_ROS_DEV_ARGS="--network host"
+./scripts/run_dev.sh /home/$USER/Documents/ACC_Development/Development
+
